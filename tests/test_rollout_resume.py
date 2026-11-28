@@ -994,7 +994,7 @@ class PortedFeatureTests(unittest.TestCase):
         launch.tmux_sessions = lambda **kwargs: set()
         output = io.StringIO()
         try:
-            with redirect_stdout(output):
+            with mock.patch.object(config, "yolo_default", return_value=False), redirect_stdout(output):
                 code = tool.main([
                     "resume", CODEX_ID[:8], "--detached", "--dry-run",
                     "--name", "port.test", "--json", "--native-tmux"])
