@@ -82,6 +82,17 @@ class Compatibility(unittest.TestCase):
                                      'payload': {'type': 'exec_approval_request', 'call_id': 'a'}}) + '\n')
         self.assertEqual(self.snapshot().panes[0].activity, 'waiting')
 
+    def test_codex_additional_tools_record_does_not_hide_the_state(self):
+        path = self.codex()
+        def add(inner, second):
+            with path.open('a') as handle:
+                handle.write(json.dumps({'type': 'response_item', 'timestamp': stamp(START + second),
+                                         'payload': {'type': inner}}) + '\n')
+        add('additional_tools', 6)
+        self.assertEqual(self.snapshot().panes[0].activity, 'idle')
+        add('not_a_known_record', 7)
+        self.assertEqual(self.snapshot().panes[0].activity, 'agent')
+
     def test_codex_stale_completion_and_missing_descriptor_are_unknown(self):
         self.codex(when=START - 10)
         self.assertEqual(self.snapshot().panes[0].activity, 'agent')
