@@ -1,3 +1,9 @@
+kilix-tui-utils (0.3.1+packaging3) UNRELEASED; urgency=medium
+
+  * Read the state of Codex sessions that log an additional tools item.
+
+ -- itsmygithubacct <itsmygithubacct@users.noreply.github.com>  Fri, 25 Dec 2026 11:13:55 +0000
+
 kilix-tui-utils (0.3.1+packaging2) UNRELEASED; urgency=medium
 
   * Support noninteractive volume and default-output commands from Kilix Ask.
