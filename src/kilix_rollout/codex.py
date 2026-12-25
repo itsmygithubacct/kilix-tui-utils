@@ -134,6 +134,7 @@ _NEUTRAL_RESPONSE = frozenset({
     "message", "reasoning", "function_call", "function_call_output", "custom_tool_call",
     "custom_tool_call_output", "local_shell_call", "web_search_call", "agent_message",
     "ghost_snapshot", "compaction", "tool_search_call", "tool_search_output", "image_generation_call",
+    "additional_tools",
 })
 
 
