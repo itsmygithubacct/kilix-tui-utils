@@ -56,6 +56,13 @@ the exact per-pane broker marker, and splits UTF-8 input into the authorizer's
 line and the current Codex prompt. An accepted send remains fire-and-forget;
 read the pane back with `dump` when delivery must be proved.
 
+Pane IDs start again when Kilix restarts, while the programs in its panes go
+on. In a pane that outlived a restart, `kilix-panes` and `kilix-switch` refuse
+an ID until `kilix panes list` was run in that pane: an ID noted earlier can
+belong to another pane now. A title or a session prefix keeps working.
+`kilix panes` also reaches the new terminal, but does not check this. List
+again before you give it an ID.
+
 "This page" means the page the tool is *running* on, resolved from its own
 `KITTY_WINDOW_ID`, not whichever page the terminal currently considers active —
 an overlay takes the focus the moment it opens, so the two are rarely the same

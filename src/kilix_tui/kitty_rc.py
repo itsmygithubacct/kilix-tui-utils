@@ -26,7 +26,10 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import frontend_route
+
 TIMEOUT = 5.0
+_listed = ""        # whose numbers the last list of panes gave
 
 
 class Unavailable(RuntimeError):
@@ -253,8 +256,17 @@ def _run(args: list[str], *, input_text: str | None = None) -> str:
         raise Unavailable(str(exc)) from exc
     if done.returncode != 0:
         detail = done.stderr.strip() or f"kitten exited {done.returncode}"
+        if reason := frontend_route.refused():
+            detail = f"this pane's terminal has exited: {reason}"
         raise Unavailable(detail)
     return done.stdout
+
+
+def _run_numbered(args: list[str]) -> str:
+    """Run a command that names a pane or page by its number in the last list."""
+    if _listed and frontend_route.numbering() != _listed:
+        raise Unavailable("Kilix restarted since the panes were listed; list them again")
+    return _run(args)
 
 
 def _process_name(window: dict[str, Any]) -> str:
@@ -383,7 +395,10 @@ def parse(state: list[dict[str, Any]]) -> Tree:
 
 def tree() -> Tree:
     """The live page/pane tree."""
+    global _listed
+    frontend_route.refresh()
     raw = _run(["ls"])
+    _listed = frontend_route.numbering()
     try:
         state = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -397,11 +412,11 @@ def pane_with_argument(argument: str) -> Pane | None:
 
 
 def focus_page(page_id: int) -> None:
-    _run(["focus-tab", "--match", f"id:{page_id}"])
+    _run_numbered(["focus-tab", "--match", f"id:{page_id}"])
 
 
 def focus_pane(pane_id: int) -> None:
-    _run(["focus-window", "--match", f"id:{pane_id}"])
+    _run_numbered(["focus-window", "--match", f"id:{pane_id}"])
 
 
 def pane_text(
@@ -423,7 +438,7 @@ def pane_text(
         args.extend(["--extent", "all"])
     else:
         args.extend(["--extent", "screen"])
-    out = _run(args)
+    out = _run_numbered(args)
     if lines > 0:
         rows = out.splitlines()
         while rows and not rows[-1].strip():
@@ -482,15 +497,15 @@ def send_text(pane: Pane, value: str) -> int:
 
 
 def close_pane(pane_id: int) -> None:
-    _run(["close-window", "--match", f"id:{pane_id}"])
+    _run_numbered(["close-window", "--match", f"id:{pane_id}"])
 
 
 def close_page(page_id: int) -> None:
-    _run(["close-tab", "--match", f"id:{page_id}"])
+    _run_numbered(["close-tab", "--match", f"id:{page_id}"])
 
 
 def rename_page(page_id: int, title: str) -> None:
-    _run(["set-tab-title", "--match", f"id:{page_id}", title])
+    _run_numbered(["set-tab-title", "--match", f"id:{page_id}", title])
 
 
 def launch_tab(
@@ -503,6 +518,7 @@ def launch_tab(
 ) -> int:
     """Open literal argv in one tab, preserving raw POSIX bytes when needed."""
     from .launch_transport import literal_launch
+    frontend_route.refresh()
     target, environment, cwd = literal_launch(list(argv), environment or {}, cwd)
     title = title.encode("utf-8", "replace").decode("utf-8")
     args = ["launch", "--type=tab", "--tab-title", title]
@@ -579,7 +595,7 @@ def launch_pane(
         args.append(f"--cwd={cwd}")
     if keep_focus:
         args.append("--keep-focus")
-    out = _run([*args, "--", *argv]).strip()
+    out = _run_numbered([*args, "--", *argv]).strip()
     return int(out) if out.isdigit() else 0
 
 

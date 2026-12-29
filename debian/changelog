@@ -1,3 +1,12 @@
+kilix-tui-utils (0.3.1+packaging4) UNRELEASED; urgency=medium
+
+  * List panes and open tabs through the current terminal in a pane that
+    outlived the one it was opened in.
+  * Refuse a pane number in such a pane until it has listed the panes again:
+    numbers start again with each terminal.
+
+ -- itsmygithubacct <itsmygithubacct@users.noreply.github.com>  Tue, 29 Dec 2026 00:41:31 +0000
+
 kilix-tui-utils (0.3.1+packaging3) UNRELEASED; urgency=medium
 
   * Read the state of Codex sessions that log an additional tools item.

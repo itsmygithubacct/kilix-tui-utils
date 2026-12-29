@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.join(
 
 from kilix_desk import tango  # noqa: E402
 from kilix_tui import (  # noqa: E402
-    app, keys as keymap, kitty_rc, pane_center, shell,
+    app, frontend_route, keys as keymap, kitty_rc, pane_center, shell,
 )
 
 # The spine doubles as the scope control: which slice of the terminal is on
@@ -742,6 +742,13 @@ def _live(inspector: pane_center.Inspector | None = None) -> pane_center.Snapsho
     return (inspector or pane_center.Inspector()).snapshot(kitty_rc.tree())
 
 
+def _target(snapshot: pane_center.Snapshot, target: str) -> pane_center.PaneInfo:
+    """The pane a caller names. In a restored pane its number may be an old one."""
+    if target.strip().isdigit() and (reason := frontend_route.number_refused()):
+        raise ValueError(reason)
+    return snapshot.resolve(target)
+
+
 def _with_text(
     snapshot: pane_center.Snapshot,
     *,
@@ -765,6 +772,7 @@ def _with_text(
 
 def _cmd_list(ns: argparse.Namespace) -> int:
     snapshot = _live()
+    frontend_route.numbers_shown()
     if ns.json:
         _json(_with_text(snapshot, lines=ns.lines, screen=ns.screen)
               if ns.lines else snapshot.to_dict())
@@ -783,8 +791,7 @@ def _cmd_list(ns: argparse.Namespace) -> int:
 
 
 def _cmd_dump(ns: argparse.Namespace) -> int:
-    snapshot = _live()
-    item = snapshot.resolve(ns.target)
+    item = _target(_live(), ns.target)
     text = kitty_rc.pane_text(
         item.pane.id, lines=ns.lines, scrollback=not ns.screen)
     if ns.json:
@@ -806,7 +813,7 @@ SUBMIT_DELAY = 0.15
 
 def _cmd_send(ns: argparse.Namespace) -> int:
     snapshot = _live()
-    item = snapshot.resolve(ns.target)
+    item = _target(snapshot, ns.target)
     if item.pane.id == snapshot.self_pane_id and not ns.allow_self:
         raise ValueError(
             "refusing to type into this pane; choose another pane or use --allow-self")
@@ -850,7 +857,7 @@ def _cmd_send(ns: argparse.Namespace) -> int:
 
 
 def _cmd_focus(ns: argparse.Namespace) -> int:
-    item = _live().resolve(ns.target)
+    item = _target(_live(), ns.target)
     kitty_rc.focus_pane(item.pane.id)
     if ns.json:
         _json({"focused": True, "pane_id": item.pane.id})
@@ -874,7 +881,7 @@ def _cmd_wait(ns: argparse.Namespace) -> int:
             if last.pane.broker_session != broker_session:
                 raise ValueError(f"pane {pane_id} changed broker session while waiting")
         else:
-            last = snapshot.resolve(ns.target)
+            last = _target(snapshot, ns.target)
             pane_id = last.pane.id
             broker_session = last.pane.broker_session
         elapsed = time.monotonic() - started
@@ -916,6 +923,7 @@ def cli(argv: list[str]) -> int:
     elif argv and argv[0] in ("--lines", "-n"):
         argv = ["list", *argv]
     ns = _cli_parser().parse_args(argv)
+    frontend_route.settle()
     try:
         if ns.command in ("list", "ls"):
             return _cmd_list(ns)
@@ -1056,7 +1064,7 @@ def _cmd_new(ns: argparse.Namespace) -> int:
 
 
 def _cmd_close(ns: argparse.Namespace) -> int:
-    item = _live().resolve(ns.target)
+    item = _target(_live(), ns.target)
     if ns.page:
         page_id = item.pane.page_id
         kitty_rc.close_page(page_id)
