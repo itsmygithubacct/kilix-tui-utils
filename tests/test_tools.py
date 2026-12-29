@@ -285,6 +285,27 @@ class SafetyTests(unittest.TestCase):
                 "errin": 1, "errout": 5,
             })
 
+    def test_versions_come_from_packages_when_there_is_no_checkout(self):
+        module = load("plebian_control")
+        sources = module.sources
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            packages = {name: str(base / "packages" / name) for name in sources.PACKAGED}
+            for name, path in packages.items():
+                Path(path).mkdir(parents=True)
+                (Path(path) / "VERSION").write_text("0.2.4\n")
+            workspace = base / "sources"
+            workspace.mkdir()
+            with mock.patch.dict(sources.PACKAGED, packages), \
+                    mock.patch.object(sources, "candidates", return_value=(str(workspace),)):
+                self.assertEqual(
+                    module.component_versions(),
+                    [(name, "0.2.4") for name, _path in module.COMPONENTS])
+                checkout = workspace / "kilix-desktops" / "kilix-95"
+                checkout.mkdir(parents=True)
+                (checkout / "VERSION").write_text("9.9\n")
+                self.assertEqual(dict(module.component_versions())["kilix-95"], "9.9")
+
     def test_control_tui_confirms_before_power_and_autologin(self):
         module = load("plebian_control")
         state = module.State()

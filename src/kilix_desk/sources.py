@@ -17,6 +17,9 @@ source at all.
 Component paths are looked up under both the umbrella layout
 (`kilix-desktops/kilix-95`) and the flat one (`kilix-95`); Kilix's own launcher
 accepts both, so this must too.
+
+A machine installed from the Debian packages has no checkouts at all. There the
+components are the packages' own directories, used when no workspace has them.
 """
 from __future__ import annotations
 
@@ -27,6 +30,14 @@ _CHECKOUT = os.path.dirname(  # kilix-tui-utils
     os.path.dirname(          # src
         os.path.dirname(os.path.abspath(__file__))))
 _WORKSPACE = os.path.dirname(os.path.dirname(_CHECKOUT))  # above kilix-desktops
+
+PACKAGED = {
+    "plebian-os": "/usr/share/plebian-os",
+    "pleb": "/usr/lib/pleb",
+    "kilix": "/usr/share/kilix",
+    "kilix-95": "/usr/share/kilix-95",
+    "kilix-tui-utils": "/usr/share/kilix-tui-utils",
+}
 
 
 def candidates() -> tuple[str, ...]:
@@ -53,7 +64,7 @@ def source_home() -> str:
 
 
 def component_dir(relative: str) -> str:
-    """Resolve one component directory across workspaces and both layouts.
+    """Resolve one component directory: workspaces, both layouts, packages.
 
     Returns the first existing directory; otherwise the preferred path, so an
     error message still names where the component was expected.
@@ -64,4 +75,6 @@ def component_dir(relative: str) -> str:
             path = os.path.join(home, tail)
             if os.path.isdir(path):
                 return path
+    if os.path.isdir(packaged := PACKAGED.get(flat, "")):
+        return packaged
     return os.path.join(source_home(), relative)

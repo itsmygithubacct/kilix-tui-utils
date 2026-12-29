@@ -1,3 +1,10 @@
+kilix-tui-utils (0.3.1+packaging5) UNRELEASED; urgency=medium
+
+  * Show the versions of installed packages in plebian-os when there are no
+    checkouts. It reported every component as "not present".
+
+ -- itsmygithubacct <itsmygithubacct@users.noreply.github.com>  Tue, 29 Dec 2026 13:47:32 +0000
+
 kilix-tui-utils (0.3.1+packaging4) UNRELEASED; urgency=medium
 
   * List panes and open tabs through the current terminal in a pane that
